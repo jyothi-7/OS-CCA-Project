@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Bell, Check, ChevronDown, Cpu, Database, ExternalLink, Gauge,
+  Activity, Bell, Check, ChevronDown, Cpu, Database, ExternalLink, Gauge,
   MemoryStick, Menu, Pause, Play, Settings2, ShieldAlert, Workflow, X,
 } from "lucide-react";
 import AlertBanner from "./components/AlertBanner.jsx";
@@ -49,7 +49,7 @@ function average(items, key) {
   return items.reduce((total, item) => total + item[key], 0) / items.length;
 }
 
-function Header({ page, overview, connected, onToggle, onSettings, onMenu }) {
+function Header({ page, overview, connected, demoMode, onToggle, onSettings, onMenu }) {
   const [title, subtitle] = titles[page];
   const timestamp = overview?.updated_at
     ? new Date(overview.updated_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
@@ -60,26 +60,26 @@ function Header({ page, overview, connected, onToggle, onSettings, onMenu }) {
       <div className="topbar-title"><h1>{title}</h1><p>{subtitle}</p></div>
       <div className="topbar-actions">
         <div className={`connection-status ${connected ? "is-connected" : "is-disconnected"}`}>
-          <span className="live-dot" />{connected ? "System online" : "API disconnected"}
+          <span className="live-dot" />{demoMode ? "Demo preview" : connected ? "System online" : "API disconnected"}
         </div>
         <div className="updated-time"><span>LAST UPDATED</span><strong>{timestamp}</strong></div>
-        <button className={`monitor-button ${overview?.monitoring ? "" : "monitor-button--stopped"}`} onClick={onToggle} disabled={!connected}>
+        {!demoMode && <button className={`monitor-button ${overview?.monitoring ? "" : "monitor-button--stopped"}`} onClick={onToggle} disabled={!connected}>
           {overview?.monitoring ? <Pause size={14} /> : <Play size={14} />}
           {overview?.monitoring ? "Stop" : "Start"}
-        </button>
+        </button>}
         <button className="icon-button top-settings" onClick={onSettings} aria-label="Open settings"><Settings2 size={17} /></button>
       </div>
     </header>
   );
 }
 
-function Overview({ data, settings }) {
+function Overview({ data, settings, demoMode }) {
   const { overview, history, processes, alerts } = data;
   const cpu = overview?.cpu;
   const memory = overview?.memory;
   return (
     <>
-      <AlertBanner alerts={alerts.alerts} />
+      <AlertBanner alerts={alerts.alerts} demoMode={demoMode} />
       <div className="stats-grid">
         <StatCard label="CPU usage" value={cpu?.usage_percent?.toFixed(1) ?? "—"} unit="%" accent="#48c7e8" icon={Cpu} progress={cpu?.usage_percent} detail={`${cpu?.physical_cores ?? "—"} physical · ${cpu?.logical_cores ?? "—"} logical cores`} />
         <StatCard label="Memory usage" value={memory?.usage_percent?.toFixed(1) ?? "—"} unit="%" accent="#49d6a1" icon={MemoryStick} progress={memory?.usage_percent} detail={`${formatBytes(memory?.used_bytes)} used of ${formatBytes(memory?.total_bytes)}`} />
@@ -87,8 +87,8 @@ function Overview({ data, settings }) {
         <StatCard label="CPU frequency" value={formatFrequency(cpu?.frequency_mhz)} accent="#eab866" icon={Gauge} detail={`${cpu?.physical_cores ?? "—"} physical / ${cpu?.logical_cores ?? "—"} logical cores`} />
       </div>
       <div className="charts-grid">
-        <MetricChart title="CPU utilization" value={cpu?.usage_percent} data={history} dataKey="cpu_percent" color="#48c7e8" />
-        <MetricChart title="Memory utilization" value={memory?.usage_percent} data={history} dataKey="memory_percent" color="#49d6a1" />
+        <MetricChart title="CPU utilization" value={cpu?.usage_percent} data={history} dataKey="cpu_percent" color="#48c7e8" demoMode={demoMode} />
+        <MetricChart title="Memory utilization" value={memory?.usage_percent} data={history} dataKey="memory_percent" color="#49d6a1" demoMode={demoMode} />
       </div>
       {settings.showProcesses && (
         <div className="process-grid">
@@ -101,15 +101,15 @@ function Overview({ data, settings }) {
   );
 }
 
-function ResourcePage({ type, data }) {
+function ResourcePage({ type, data, demoMode }) {
   const cpu = type === "cpu";
   const resource = cpu ? data.overview?.cpu : data.overview?.memory;
   const readings = data.history;
   return (
     <>
-      <AlertBanner alerts={data.alerts.alerts.filter((alert) => alert.resource === (cpu ? "CPU" : "Memory"))} />
+      <AlertBanner alerts={data.alerts.alerts.filter((alert) => alert.resource === (cpu ? "CPU" : "Memory"))} demoMode={demoMode} />
       <div className="resource-layout">
-        <MetricChart title={`${cpu ? "CPU" : "Memory"} utilization`} value={resource?.usage_percent} data={readings} dataKey={cpu ? "cpu_percent" : "memory_percent"} color={cpu ? "#48c7e8" : "#49d6a1"} />
+        <MetricChart title={`${cpu ? "CPU" : "Memory"} utilization`} value={resource?.usage_percent} data={readings} dataKey={cpu ? "cpu_percent" : "memory_percent"} color={cpu ? "#48c7e8" : "#49d6a1"} demoMode={demoMode} />
         <section className="panel detail-panel">
           <div className="eyebrow">{cpu ? "PROCESSOR DETAILS" : "MEMORY ALLOCATION"}</div>
           {cpu ? (
@@ -135,7 +135,7 @@ function ResourcePage({ type, data }) {
   );
 }
 
-function HistoryPage({ history }) {
+function HistoryPage({ history, demoMode }) {
   const avgCpu = average(history, "cpu_percent");
   const avgMemory = average(history, "memory_percent");
   const maxCpu = history.length ? Math.max(...history.map((item) => item.cpu_percent)) : null;
@@ -149,8 +149,8 @@ function HistoryPage({ history }) {
         <div className="history-stat"><span>MAX CPU / MEMORY</span><strong>{percent(maxCpu)} <i>/</i> {percent(maxMemory)}</strong><small>Peak recorded utilization</small></div>
       </div>
       <div className="charts-grid history-charts">
-        <MetricChart title="CPU utilization history" value={history.at(-1)?.cpu_percent} data={history} dataKey="cpu_percent" color="#48c7e8" />
-        <MetricChart title="Memory utilization history" value={history.at(-1)?.memory_percent} data={history} dataKey="memory_percent" color="#49d6a1" />
+        <MetricChart title="CPU utilization history" value={history.at(-1)?.cpu_percent} data={history} dataKey="cpu_percent" color="#48c7e8" demoMode={demoMode} />
+        <MetricChart title="Memory utilization history" value={history.at(-1)?.memory_percent} data={history} dataKey="memory_percent" color="#49d6a1" demoMode={demoMode} />
       </div>
       <section className="panel readings-panel">
         <div className="eyebrow">RECENT READINGS</div>
@@ -192,22 +192,22 @@ function SettingsPage({ settings, onChange }) {
   );
 }
 
-function AboutPage() {
+function AboutPage({ demoMode }) {
   return (
     <div className="about-layout">
       <section className="panel about-hero">
         <span className="about-logo"><Activity size={24} /></span>
         <div className="eyebrow">SYSTEM RESOURCE MONITOR</div>
         <h2>Understand what your system is doing.</h2>
-        <p>A live Windows resource monitor built to make operating-system concepts observable: processor utilization, memory allocation, and per-process resource consumption.</p>
-        <span className="version-badge">VERSION 1.0 · LIVE SYSTEM DATA</span>
+        <p>{demoMode ? "An interactive preview of a Windows resource monitor. The public demo uses illustrative sample metrics and does not access your computer." : "A live Windows resource monitor built to make operating-system concepts observable: processor utilization, memory allocation, and per-process resource consumption."}</p>
+        <span className="version-badge">VERSION 1.0 · {demoMode ? "ILLUSTRATIVE DEMO DATA" : "LIVE SYSTEM DATA"}</span>
       </section>
       <div className="about-cards">
         <section className="panel concept-card"><Cpu size={18} /><h3>Processor utilization</h3><p>Reads system CPU time and per-process CPU load, normalized over logical processors for a clear, comparable view.</p></section>
         <section className="panel concept-card"><Database size={18} /><h3>Memory management</h3><p>Shows total, used, and available physical memory reported by Windows, with live utilization history.</p></section>
         <section className="panel concept-card"><Workflow size={18} /><h3>Process monitoring</h3><p>Ranks active processes by processor use, resident memory, and cumulative disk bytes written. Processes may exit or restrict access between samples.</p></section>
       </div>
-      <section className="panel about-footer"><span>Local-first by design. System metrics are collected on this computer using Python and psutil.</span><span className="about-tech">React <i>·</i> FastAPI <i>·</i> psutil <i>·</i> Recharts</span></section>
+      <section className="panel about-footer"><span>{demoMode ? "Public preview using sample metrics only; no local system data is collected." : "Local-first by design. System metrics are collected on this computer using Python and psutil."}</span><span className="about-tech">React <i>·</i> FastAPI <i>·</i> psutil <i>·</i> Recharts</span></section>
     </div>
   );
 }
@@ -227,7 +227,7 @@ export default function App() {
   const [mobileNav, setMobileNav] = useState(false);
   const [notice, setNotice] = useState("");
   const data = useMonitor(settings);
-  const connected = !data.error && Boolean(data.overview?.updated_at);
+  const connected = data.demoMode || (!data.error && Boolean(data.overview?.updated_at));
 
   useEffect(() => {
     localStorage.setItem("system-monitor-settings", JSON.stringify(settings));
@@ -264,13 +264,14 @@ export default function App() {
   const memory = data.overview?.memory;
   return (
     <div className="app-shell">
-      <Sidebar active={activePage} onNavigate={navigate} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />
+      <Sidebar active={activePage} onNavigate={navigate} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} demoMode={data.demoMode} />
       {mobileNav && <button className="mobile-backdrop" onClick={() => setMobileNav(false)} aria-label="Close navigation" />}
       <main className="main-area">
         <Header
           page={activePage}
           overview={data.overview}
           connected={connected}
+          demoMode={data.demoMode}
           onToggle={toggleMonitoring}
           onSettings={() => navigate("settings")}
           onMenu={() => setMobileNav((value) => !value)}
@@ -284,17 +285,17 @@ export default function App() {
           <div className="offline-panel"><div className="offline-icon"><ExternalLink size={20} /></div><h2>Monitoring API is unavailable</h2><p>Start the FastAPI backend on this computer, then retry the connection.</p><code>cd backend &amp;&amp; uvicorn main:app --reload</code><button className="monitor-button" onClick={data.refresh}>Retry connection</button></div>
         ) : (
           <div className="page-content" key={activePage}>
-            {activePage === "overview" && <Overview data={data} settings={settings} />}
-            {activePage === "cpu" && <ResourcePage type="cpu" data={data} />}
-            {activePage === "memory" && <ResourcePage type="memory" data={data} />}
+            {activePage === "overview" && <Overview data={data} settings={settings} demoMode={data.demoMode} />}
+            {activePage === "cpu" && <ResourcePage type="cpu" data={data} demoMode={data.demoMode} />}
+            {activePage === "memory" && <ResourcePage type="memory" data={data} demoMode={data.demoMode} />}
             {activePage === "processes" && <ProcessPage processes={data.processes} />}
-            {activePage === "history" && <HistoryPage history={data.history} />}
+            {activePage === "history" && <HistoryPage history={data.history} demoMode={data.demoMode} />}
             {activePage === "settings" && <SettingsPage settings={settings} onChange={updateSetting} />}
-            {activePage === "about" && <AboutPage />}
+            {activePage === "about" && <AboutPage demoMode={data.demoMode} />}
           </div>
         )}
         {notice && <div className="toast-alert" role="status"><Bell size={15} /><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss alert"><X size={15} /></button></div>}
-        <footer className="app-footer"><span><i className={`footer-dot ${connected ? "" : "footer-dot--off"}`} />{connected ? "Connected to local Windows system" : "Waiting for backend connection"}</span><span>Refreshes every {settings.refreshSeconds}s <ChevronDown size={12} /></span></footer>
+        <footer className="app-footer"><span><i className={`footer-dot ${connected ? "" : "footer-dot--off"}`} />{data.demoMode ? "Public demo — illustrative sample data" : connected ? "Connected to local Windows system" : "Waiting for backend connection"}</span><span>Refreshes every {settings.refreshSeconds}s <ChevronDown size={12} /></span></footer>
       </main>
     </div>
   );

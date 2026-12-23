@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
+  base: process.env.GITHUB_ACTIONS === "true" ? "/OS-CCA-Project/" : "/",
   plugins: [react()],
   server: { host: "127.0.0.1" },
   build: {

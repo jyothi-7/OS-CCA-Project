@@ -2,6 +2,12 @@
 
 A local-first Windows dashboard for observing CPU utilization, physical memory, running processes, cumulative process disk writes, and resource alerts. The FastAPI backend collects real system data with `psutil`; the React dashboard polls it over REST and keeps up to 60 readings for the current backend session.
 
+## Public demo
+
+The public UI preview is published at <https://jyothi-7.github.io/OS-CCA-Project/>. It uses clearly labeled illustrative sample metrics; it cannot access a visitor's computer. The GitHub Actions workflow publishes updates when changes are pushed to `main`.
+
+If the page has not been published yet, enable **Settings → Pages → Build and deployment → Source: GitHub Actions** in the repository. The first workflow run will then build and deploy the site.
+
 ## Requirements
 
 - Windows 10 or 11

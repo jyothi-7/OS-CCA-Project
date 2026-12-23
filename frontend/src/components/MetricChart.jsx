@@ -7,7 +7,7 @@ function tickTime(value) {
   return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-export default function MetricChart({ title, value, data, dataKey, color, unit = "%", subtitle }) {
+export default function MetricChart({ title, value, data, dataKey, color, unit = "%", subtitle, demoMode = false }) {
   const chartData = useMemo(
     () => data.map((item) => ({ ...item, time: tickTime(item.timestamp) })),
     [data],
@@ -22,7 +22,7 @@ export default function MetricChart({ title, value, data, dataKey, color, unit =
             {subtitle && <span>{subtitle}</span>}
           </div>
         </div>
-        <span className="chart-legend"><i style={{ backgroundColor: color }} /> Live</span>
+        <span className="chart-legend"><i style={{ backgroundColor: color }} />{demoMode ? "Demo" : "Live"}</span>
       </div>
       <div className="chart-canvas">
         {chartData.length ? (

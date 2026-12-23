@@ -13,7 +13,7 @@ const navigation = [
   { id: "about", label: "About project", icon: CircleHelp },
 ];
 
-export default function Sidebar({ active, onNavigate, collapsed, onToggle }) {
+export default function Sidebar({ active, onNavigate, collapsed, onToggle, demoMode = false }) {
   return (
     <aside className={`sidebar ${collapsed ? "sidebar--collapsed" : ""}`}>
       <button className="brand" onClick={() => onNavigate("overview")} aria-label="Go to overview">
@@ -39,7 +39,7 @@ export default function Sidebar({ active, onNavigate, collapsed, onToggle }) {
         ))}
       </nav>
       <div className="sidebar-bottom">
-        {!collapsed && <div className="sidebar-footnote"><span className="live-dot" />Local system · Windows</div>}
+        {!collapsed && <div className="sidebar-footnote"><span className="live-dot" />{demoMode ? "Public preview · sample data" : "Local system · Windows"}</div>}
         <button className="collapse-button" onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           {!collapsed && <span>Collapse sidebar</span>}
